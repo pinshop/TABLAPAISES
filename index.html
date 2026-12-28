@@ -623,6 +623,79 @@
         .feed-line { color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .feed-line .u { color: #38bdf8; font-weight: 800; }
         .feed-line .a { color: #00f0ff; font-weight: 800; }
+
+        .gift-select {
+            width: 100%;
+            background: #040d1a;
+            border: 1px solid #1e4b85;
+            border-radius: 7px;
+            padding: 5px 6px;
+            color: #e2e8f0;
+            font-size: 0.68rem;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+        }
+        .btn-bind {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            border: 1px solid #38bdf8;
+        }
+        .btn-bind.listening {
+            background: linear-gradient(180deg, #00c8ff 0%, #0284c7 100%);
+            color: #031124;
+            border-color: #a8f8ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.75);
+        }
+        .bind-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.62rem;
+            color: #94a3b8;
+        }
+        .mini-icon-btn {
+            background: none;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #94a3b8;
+            border-radius: 5px;
+            padding: 1px 5px;
+            font-size: 0.62rem;
+            cursor: pointer;
+        }
+        .mini-icon-btn:hover { color: #fff; border-color: #38f2ff; }
+
+        .member-badge {
+            flex-shrink: 0;
+            font-size: 0.6rem;
+            font-weight: 800;
+            color: #7dd3fc;
+            background: rgba(0, 212, 255, 0.14);
+            border: 1px solid rgba(0, 212, 255, 0.35);
+            border-radius: 999px;
+            padding: 1px 5px;
+            line-height: 1.2;
+        }
+        .join-row {
+            display: flex;
+            gap: 4px;
+        }
+        .join-row .ws-input {
+            flex: 1;
+            min-width: 0;
+            font-family: inherit;
+        }
+        .btn-join-test {
+            background: #0284c7;
+            border: 1px solid #38bdf8;
+            color: #fff;
+            border-radius: 7px;
+            padding: 0 9px;
+            font-size: 0.68rem;
+            font-weight: 900;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-join-test:hover { background: #0369a1; }
     </style>
 </head>
 <body>
@@ -689,9 +762,36 @@
 
         <div class="panel-box">
             <div class="panel-header">
-                <span>PRUEBAS (+1 DONACIÓN)</span>
+                <span>PRUEBAS (+VALOR)</span>
             </div>
             <div id="testButtonsGrid" class="test-grid"></div>
+        </div>
+
+        <div class="panel-box">
+            <div class="panel-header">
+                <span>VINCULAR REGALOS</span>
+                <span id="boundCountBadge" style="color:#38f2ff;">2/16</span>
+            </div>
+            <select id="assignCountrySelect" class="gift-select"></select>
+            <button id="bindNextGiftBtn" class="btn-main btn-bind">🎯 Vincular próximo regalo</button>
+            <div class="bind-meta">
+                <span id="bindHintText">Puntos = valor × combo</span>
+                <button id="clearBindingsBtn" class="mini-icon-btn" title="Restablecer IDs guardados">↺</button>
+            </div>
+        </div>
+
+        <div class="panel-box">
+            <div class="panel-header">
+                <span>UNIRSE POR COMENTARIO</span>
+                <span style="display:flex;align-items:center;gap:5px;">
+                    <span id="joinedCountBadge" style="color:#38f2ff;">👥 0</span>
+                    <button id="clearPlayersBtn" class="mini-icon-btn" title="Limpiar usuarios unidos">↺</button>
+                </span>
+            </div>
+            <div class="join-row">
+                <input type="text" id="simCommentInput" class="ws-input" placeholder="Ej: Colombia, RD, 🇲🇽..." spellcheck="false">
+                <button id="simCommentBtn" class="btn-join-test" title="Probar comentario">Ir</button>
+            </div>
         </div>
 
         <div class="panel-box">
@@ -711,23 +811,31 @@
 // 1. CONFIGURACIÓN DE PAÍSES Y REGALOS (16)
 // ==========================================
 const TEAMS_DATA = [
-    { id: 'honduras',     name: 'HONDURAS',             short: 'HN', code: 'hn', flagPos: 'center',      logo: 'https://flagcdn.com/w80/hn.png', giftId: 5655, giftNames: ['rose', 'rosa'],                                  giftIcon: 'rose.png',      fallbackEmoji: '🌹', score: 0, wins: 0 },
-    { id: 'mexico',       name: 'MEXICO',               short: 'MX', code: 'mx', flagPos: 'center',      logo: 'https://flagcdn.com/w80/mx.png', giftId: 0,    giftNames: ['te adoro', 'teadoro', 'love you', 'corazon'],    giftIcon: 'teadoro.png',   fallbackEmoji: '🥰', score: 0, wins: 0 },
-    { id: 'puertorico',   name: 'PUERTO RICO',          short: 'PR', code: 'pr', flagPos: 'left center', logo: 'https://flagcdn.com/w80/pr.png', giftId: 0,    giftNames: ['mazorca', 'maiz', 'corn'],                       giftIcon: 'mazorca.png',   fallbackEmoji: '🌽', score: 0, wins: 0 },
-    { id: 'guatemala',    name: 'GUATEMALA',            short: 'GT', code: 'gt', flagPos: 'center',      logo: 'https://flagcdn.com/w80/gt.png', giftId: 0,    giftNames: ['oldies', 'radio', 'boombox'],                    giftIcon: 'oldies.png',    fallbackEmoji: '📻', score: 0, wins: 0 },
-    { id: 'salvador',     name: 'EL SALVADOR',          short: 'SV', code: 'sv', flagPos: 'center',      logo: 'https://flagcdn.com/w80/sv.png', giftId: 5879, giftNames: ['ice cream cone', 'ice cream', 'cono', 'helado'], giftIcon: 'cono.png',      fallbackEmoji: '🍦', score: 0, wins: 0 },
-    { id: 'haiti',        name: 'HAITI',                short: 'HT', code: 'ht', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ht.png', giftId: 0,    giftNames: ['gg'],                                            giftIcon: 'gg.png',        fallbackEmoji: '🎮', score: 0, wins: 0 },
-    { id: 'venezuela',    name: 'VENEZUELA',            short: 'VE', code: 've', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ve.png', giftId: 0,    giftNames: ['tiktok'],                                        giftIcon: 'tiktok.png',    fallbackEmoji: '🎵', score: 0, wins: 0 },
-    { id: 'dominicana',   name: 'REPUBLICA DOMINICANA', short: 'DO', code: 'do', flagPos: 'center',      logo: 'https://flagcdn.com/w80/do.png', giftId: 0,    giftNames: ['alas', 'wings'],                                 giftIcon: 'alas.png',      fallbackEmoji: '🪽', score: 0, wins: 0 },
-    { id: 'costarica',    name: 'COSTA RICA',           short: 'CR', code: 'cr', flagPos: 'center',      logo: 'https://flagcdn.com/w80/cr.png', giftId: 0,    giftNames: ['increible', 'gato', 'cat'],                      giftIcon: 'increible.png', fallbackEmoji: '🐱', score: 0, wins: 0 },
-    { id: 'colombia',     name: 'COLOMBIA',             short: 'CO', code: 'co', flagPos: 'center',      logo: 'https://flagcdn.com/w80/co.png', giftId: 0,    giftNames: ['rosa blanca', 'white rose', 'blanca'],           giftIcon: 'blanca.png',    fallbackEmoji: '🤍', score: 0, wins: 0 },
-    { id: 'nicaragua',    name: 'NICARAGUA',            short: 'NI', code: 'ni', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ni.png', giftId: 0,    giftNames: ['wink', 'guiño', 'corazon rosa', 'pink heart'],   giftIcon: 'wink.png',      fallbackEmoji: '💗', score: 0, wins: 0 },
-    { id: 'panama',       name: 'PANAMA',               short: 'PA', code: 'pa', flagPos: 'center',      logo: 'https://flagcdn.com/w80/pa.png', giftId: 0,    giftNames: ['maracas'],                                       giftIcon: 'maracas.png',   fallbackEmoji: '🪇', score: 0, wins: 0 },
-    { id: 'peru',         name: 'PERU',                 short: 'PE', code: 'pe', flagPos: 'center',      logo: 'https://flagcdn.com/w80/pe.png', giftId: 0,    giftNames: ['glow', 'glow stick', 'barra'],                   giftIcon: 'glow.png',      fallbackEmoji: '✨', score: 0, wins: 0 },
-    { id: 'ecuador',      name: 'ECUADOR',              short: 'EC', code: 'ec', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ec.png', giftId: 0,    giftNames: ['freestyle', 'teclado', 'piano'],                 giftIcon: 'freestyle.png', fallbackEmoji: '🎹', score: 0, wins: 0 },
-    { id: 'cuba',         name: 'CUBA',                 short: 'CU', code: 'cu', flagPos: 'left center', logo: 'https://flagcdn.com/w80/cu.png', giftId: 0,    giftNames: ['pop', 'pulpo', 'octopus'],                       giftIcon: 'pop.png',       fallbackEmoji: '🐙', score: 0, wins: 0 },
-    { id: 'chile',        name: 'CHILE',                short: 'CL', code: 'cl', flagPos: 'left center', logo: 'https://flagcdn.com/w80/cl.png', giftId: 0,    giftNames: ['cake', 'pastel', 'torta'],                       giftIcon: 'cake.png',      fallbackEmoji: '🍰', score: 0, wins: 0 }
+    { id: 'honduras',     name: 'HONDURAS',             short: 'HN', code: 'hn', flagPos: 'center',      logo: 'https://flagcdn.com/w80/hn.png', giftId: 5655, giftValue: 1, giftNames: ['rose', 'rosa'],                                  giftIcon: 'rose.png',      fallbackEmoji: '🌹', score: 0, wins: 0 },
+    { id: 'mexico',       name: 'MEXICO',               short: 'MX', code: 'mx', flagPos: 'center',      logo: 'https://flagcdn.com/w80/mx.png', giftId: 0,    giftValue: 1, giftNames: ['te adoro', 'teadoro', 'love you', 'corazon'],    giftIcon: 'teadoro.png',   fallbackEmoji: '🥰', score: 0, wins: 0 },
+    { id: 'puertorico',   name: 'PUERTO RICO',          short: 'PR', code: 'pr', flagPos: 'left center', logo: 'https://flagcdn.com/w80/pr.png', giftId: 0,    giftValue: 1, giftNames: ['mazorca', 'maiz', 'corn'],                       giftIcon: 'mazorca.png',   fallbackEmoji: '🌽', score: 0, wins: 0 },
+    { id: 'guatemala',    name: 'GUATEMALA',            short: 'GT', code: 'gt', flagPos: 'center',      logo: 'https://flagcdn.com/w80/gt.png', giftId: 0,    giftValue: 1, giftNames: ['oldies', 'radio', 'boombox'],                    giftIcon: 'oldies.png',    fallbackEmoji: '📻', score: 0, wins: 0 },
+    { id: 'salvador',     name: 'EL SALVADOR',          short: 'SV', code: 'sv', flagPos: 'center',      logo: 'https://flagcdn.com/w80/sv.png', giftId: 5879, giftValue: 1, giftNames: ['ice cream cone', 'ice cream', 'cono', 'helado'], giftIcon: 'cono.png',      fallbackEmoji: '🍦', score: 0, wins: 0 },
+    { id: 'haiti',        name: 'HAITI',                short: 'HT', code: 'ht', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ht.png', giftId: 0,    giftValue: 1, giftNames: ['gg'],                                            giftIcon: 'gg.png',        fallbackEmoji: '🎮', score: 0, wins: 0 },
+    { id: 'venezuela',    name: 'VENEZUELA',            short: 'VE', code: 've', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ve.png', giftId: 0,    giftValue: 1, giftNames: ['tiktok'],                                        giftIcon: 'tiktok.png',    fallbackEmoji: '🎵', score: 0, wins: 0 },
+    { id: 'dominicana',   name: 'REPUBLICA DOMINICANA', short: 'DO', code: 'do', flagPos: 'center',      logo: 'https://flagcdn.com/w80/do.png', giftId: 0,    giftValue: 1, giftNames: ['alas', 'wings'],                                 giftIcon: 'alas.png',      fallbackEmoji: '🪽', score: 0, wins: 0 },
+    { id: 'costarica',    name: 'COSTA RICA',           short: 'CR', code: 'cr', flagPos: 'center',      logo: 'https://flagcdn.com/w80/cr.png', giftId: 0,    giftValue: 1, giftNames: ['increible', 'gato', 'cat'],                      giftIcon: 'increible.png', fallbackEmoji: '🐱', score: 0, wins: 0 },
+    { id: 'colombia',     name: 'COLOMBIA',             short: 'CO', code: 'co', flagPos: 'center',      logo: 'https://flagcdn.com/w80/co.png', giftId: 0,    giftValue: 1, giftNames: ['rosa blanca', 'white rose', 'blanca'],           giftIcon: 'blanca.png',    fallbackEmoji: '🤍', score: 0, wins: 0 },
+    { id: 'nicaragua',    name: 'NICARAGUA',            short: 'NI', code: 'ni', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ni.png', giftId: 0,    giftValue: 1, giftNames: ['wink', 'guiño', 'corazon rosa', 'pink heart'],   giftIcon: 'wink.png',      fallbackEmoji: '💗', score: 0, wins: 0 },
+    { id: 'panama',       name: 'PANAMA',               short: 'PA', code: 'pa', flagPos: 'center',      logo: 'https://flagcdn.com/w80/pa.png', giftId: 0,    giftValue: 1, giftNames: ['maracas'],                                       giftIcon: 'maracas.png',   fallbackEmoji: '🪇', score: 0, wins: 0 },
+    { id: 'peru',         name: 'PERU',                 short: 'PE', code: 'pe', flagPos: 'center',      logo: 'https://flagcdn.com/w80/pe.png', giftId: 0,    giftValue: 1, giftNames: ['glow', 'glow stick', 'barra'],                   giftIcon: 'glow.png',      fallbackEmoji: '✨', score: 0, wins: 0 },
+    { id: 'ecuador',      name: 'ECUADOR',              short: 'EC', code: 'ec', flagPos: 'center',      logo: 'https://flagcdn.com/w80/ec.png', giftId: 0,    giftValue: 1, giftNames: ['freestyle', 'teclado', 'piano'],                 giftIcon: 'freestyle.png', fallbackEmoji: '🎹', score: 0, wins: 0 },
+    { id: 'cuba',         name: 'CUBA',                 short: 'CU', code: 'cu', flagPos: 'left center', logo: 'https://flagcdn.com/w80/cu.png', giftId: 0,    giftValue: 1, giftNames: ['pop', 'pulpo', 'octopus'],                       giftIcon: 'pop.png',       fallbackEmoji: '🐙', score: 0, wins: 0 },
+    { id: 'chile',        name: 'CHILE',                short: 'CL', code: 'cl', flagPos: 'left center', logo: 'https://flagcdn.com/w80/cl.png', giftId: 0,    giftValue: 1, giftNames: ['cake', 'pastel', 'torta'],                       giftIcon: 'cake.png',      fallbackEmoji: '🍰', score: 0, wins: 0 }
 ];
+
+const DEFAULT_GIFT_SNAPSHOT = TEAMS_DATA.map(t => ({
+    id: t.id,
+    giftId: t.giftId,
+    giftValue: t.giftValue,
+    giftNames: [...t.giftNames]
+}));
+const GIFT_STORAGE_KEY = 'tabla_paises_gifts_v1';
 
 let currentRowHeight = 40;
 let currentRowGap = 4;
@@ -881,6 +989,7 @@ function initBoardNodes() {
                     <div class="team-logo-fallback" style="display:none;">${team.short}</div>
                 </div>
                 <div class="team-name">${team.name}</div>
+                <span class="member-badge" style="display:none;"></span>
             </div>
             <div class="row-right">
                 <div class="gift-icon-wrap">
@@ -1008,35 +1117,309 @@ function logEvent(username, msg) {
     const el = document.getElementById('eventLog');
     const div = document.createElement('div');
     div.className = 'feed-line';
+    div.title = `@${username} ${msg}`;
     div.innerHTML = `<span class="u">@${username}</span> <span class="a">${msg}</span>`;
     el.prepend(div);
-    while (el.children.length > 6) el.removeChild(el.lastChild);
+    while (el.children.length > 10) el.removeChild(el.lastChild);
 }
 
-function addDonation(team, amount = 1, username = 'FanLive', avatarUrl = '') {
+function addDonation(team, amount = 1, username = 'FanLive', avatarUrl = '', detail = '') {
     if (isGameOver || !team) return;
     team.score += amount;
     sound.playPoint();
-    logEvent(username, `+${amount} ${team.short}`);
+    logEvent(username, `+${amount} ${team.short}${detail ? ' ' + detail : ''}`);
     updateBoardPositions(team.id);
     launchAvatarXP(team.id, avatarUrl, username);
+}
+
+let captureTargetId = null;
+
+// ==========================================
+// 4B. UNIRSE A UN PAÍS POR COMENTARIO (CHAT)
+// ==========================================
+const COUNTRY_CHAT_CONFIG = {
+    honduras:   { flag: '🇭🇳', codes: ['hn', 'hnd'],           aliases: ['honduras', 'catracho', 'catracha'] },
+    mexico:     { flag: '🇲🇽', codes: ['mx', 'mex'],           aliases: ['mexico', 'mejico', 'mexicano', 'mexicana'] },
+    puertorico: { flag: '🇵🇷', codes: ['pr', 'pur'],           aliases: ['puerto rico', 'puertorico', 'boricua'] },
+    guatemala:  { flag: '🇬🇹', codes: ['gt', 'gtm'],           aliases: ['guatemala', 'guate', 'chapin', 'chapina'] },
+    salvador:   { flag: '🇸🇻', codes: ['sv', 'slv'],           aliases: ['el salvador', 'salvador', 'guanaco', 'guanaca'] },
+    haiti:      { flag: '🇭🇹', codes: ['ht', 'hti'],           aliases: ['haiti', 'haitiano', 'haitiana'] },
+    venezuela:  { flag: '🇻🇪', codes: ['ve', 'ven'],           aliases: ['venezuela', 'vzla', 'vinotinto'] },
+    dominicana: { flag: '🇩🇴', codes: ['do', 'rd', 'dom'],     aliases: ['republica dominicana', 'rep dominicana', 'rep dom', 'dominicana', 'dominicano'] },
+    costarica:  { flag: '🇨🇷', codes: ['cr', 'crc'],           aliases: ['costa rica', 'costarica', 'tico', 'tica'] },
+    colombia:   { flag: '🇨🇴', codes: ['co', 'col'],           aliases: ['colombia', 'colombiano', 'colombiana'] },
+    nicaragua:  { flag: '🇳🇮', codes: ['ni', 'nic'],           aliases: ['nicaragua', 'nica', 'nicaraguense'] },
+    panama:     { flag: '🇵🇦', codes: ['pa', 'pan'],           aliases: ['panama', 'panameno', 'panamena'] },
+    peru:       { flag: '🇵🇪', codes: ['pe', 'per'],           aliases: ['peru', 'peruano', 'peruana'] },
+    ecuador:    { flag: '🇪🇨', codes: ['ec', 'ecu'],           aliases: ['ecuador', 'ecuatoriano', 'ecuatoriana'] },
+    cuba:       { flag: '🇨🇺', codes: ['cu', 'cub'],           aliases: ['cuba', 'cubano', 'cubana'] },
+    chile:      { flag: '🇨🇱', codes: ['cl', 'chl'],           aliases: ['chile', 'chileno', 'chilena'] }
+};
+
+const userCountries = new Map();       // lookup por uniqueId / userId / nickname -> team.id
+const playerRoster = new Map();        // canonical playerKey -> team.id
+
+function getUserLookupKeys(data) {
+    const keys = [];
+    if (data.uniqueId) keys.push('u:' + normalizeText(data.uniqueId));
+    if (data.userId) keys.push('id:' + String(data.userId).trim());
+    const nickKey = data.nickname ? 'n:' + normalizeText(data.nickname) : '';
+    if (keys.length === 0 && nickKey) keys.push(nickKey);
+    return keys;
+}
+
+function getUserCountry(data) {
+    const keys = getUserLookupKeys(data);
+    for (const k of keys) {
+        const teamId = userCountries.get(k);
+        if (teamId) {
+            const team = TEAMS_DATA.find(t => t.id === teamId);
+            if (team) return team;
+        }
+    }
+    return null;
+}
+
+function findCountryByComment(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+
+    // 1. Buscar por emoji de bandera en el comentario
+    for (const [id, cfg] of Object.entries(COUNTRY_CHAT_CONFIG)) {
+        if (text.includes(cfg.flag)) {
+            return TEAMS_DATA.find(t => t.id === id) || null;
+        }
+    }
+
+    // Normalizar texto y quitar puntuación para comparar palabras limpias
+    const clean = normalizeText(text).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return null;
+
+    // 2. Si TODO el comentario es una sigla (ej: "RD", "MX", "CO", "PA")
+    //    evita falsos positivos como "pa que", "ni idea" o "ve esto"
+    for (const [id, cfg] of Object.entries(COUNTRY_CHAT_CONFIG)) {
+        if (cfg.codes.includes(clean) || cfg.aliases.includes(clean)) {
+            return TEAMS_DATA.find(t => t.id === id) || null;
+        }
+    }
+
+    // 3. Buscar nombre completo o gentilicio como palabra completa (priorizando el más largo)
+    let bestId = null;
+    let bestLen = 0;
+    for (const [id, cfg] of Object.entries(COUNTRY_CHAT_CONFIG)) {
+        for (const alias of cfg.aliases) {
+            if (alias.length <= bestLen) continue;
+            const re = new RegExp(`(^|\\s)${escapeRegex(alias)}(\\s|$)`, 'i');
+            if (re.test(clean)) {
+                bestId = id;
+                bestLen = alias.length;
+            }
+        }
+    }
+    return bestId ? (TEAMS_DATA.find(t => t.id === bestId) || null) : null;
+}
+
+function updateMemberBadges() {
+    const counts = new Map();
+    for (const teamId of playerRoster.values()) {
+        counts.set(teamId, (counts.get(teamId) || 0) + 1);
+    }
+    TEAMS_DATA.forEach(t => {
+        const row = rowElements.get(t.id);
+        if (!row) return;
+        const badge = row.querySelector('.member-badge');
+        if (!badge) return;
+        const c = counts.get(t.id) || 0;
+        if (c > 0) {
+            badge.textContent = `👤${c}`;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+    });
+    const totalEl = document.getElementById('joinedCountBadge');
+    if (totalEl) totalEl.textContent = `👥 ${playerRoster.size}`;
+}
+
+function joinUserToCountry(data, team, username = 'FanLive', avatarUrl = '') {
+    const keys = getUserLookupKeys(data);
+    if (!keys.length || !team) return;
+    const primaryKey = keys[0];
+    const prevTeamId = playerRoster.get(primaryKey);
+
+    keys.forEach(k => userCountries.set(k, team.id));
+    playerRoster.set(primaryKey, team.id);
+    updateMemberBadges();
+
+    const row = rowElements.get(team.id);
+    if (row) {
+        row.classList.remove('flash');
+        void row.offsetWidth;
+        row.classList.add('flash');
+    }
+
+    if (prevTeamId !== team.id) {
+        const action = prevTeamId ? `cambió a ${team.short}` : `se unió a ${team.short}`;
+        logEvent(username, `${action} ${COUNTRY_CHAT_CONFIG[team.id]?.flag || ''}`);
+        launchAvatarXP(team.id, avatarUrl, username);
+    }
+}
+
+function clearPlayers() {
+    userCountries.clear();
+    playerRoster.clear();
+    updateMemberBadges();
+    logEvent('Sistema', 'Lista de usuarios unidos limpiada.');
+}
+
+function getGiftCoinValue(data, fallbackTeam = null) {
+    const candidates = [
+        data.diamondCount,
+        data.extendedGiftInfo?.diamond_count,
+        data.extendedGiftInfo?.diamondCount,
+        data.diamondValue,
+        data.coins,
+        data.coinCount,
+        data.gift?.diamondCount
+    ];
+    for (const c of candidates) {
+        const n = Number(c);
+        if (Number.isFinite(n) && n > 0) return Math.round(n);
+    }
+    if (fallbackTeam && Number(fallbackTeam.giftValue) > 0) {
+        return Math.round(Number(fallbackTeam.giftValue));
+    }
+    return 1;
+}
+
+function loadGiftBindings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(GIFT_STORAGE_KEY) || '{}');
+        TEAMS_DATA.forEach(t => {
+            const b = saved[t.id];
+            if (!b) return;
+            if (Number(b.giftId) > 0) t.giftId = Number(b.giftId);
+            if (Number(b.giftValue) > 0) t.giftValue = Number(b.giftValue);
+            if (b.giftName) {
+                const norm = normalizeText(b.giftName);
+                if (norm && !t.giftNames.some(a => normalizeText(a) === norm)) {
+                    t.giftNames.unshift(b.giftName);
+                }
+            }
+        });
+    } catch (e) {}
+}
+
+function saveGiftBinding(team, giftId, giftName, giftValue) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(GIFT_STORAGE_KEY) || '{}');
+        // Evitar que el mismo giftId quede duplicado en dos países
+        if (giftId > 0) {
+            TEAMS_DATA.forEach(t => {
+                if (t.id !== team.id && Number(t.giftId) === giftId) {
+                    t.giftId = 0;
+                    if (saved[t.id]) saved[t.id].giftId = 0;
+                }
+            });
+            team.giftId = giftId;
+        }
+        if (giftValue > 0) team.giftValue = giftValue;
+        if (giftName) {
+            const norm = normalizeText(giftName);
+            if (norm && !team.giftNames.some(a => normalizeText(a) === norm)) {
+                team.giftNames.unshift(giftName);
+            }
+        }
+        saved[team.id] = { giftId: team.giftId, giftName: giftName || '', giftValue: team.giftValue };
+        localStorage.setItem(GIFT_STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {}
+}
+
+function clearGiftBindings() {
+    try { localStorage.removeItem(GIFT_STORAGE_KEY); } catch (e) {}
+    DEFAULT_GIFT_SNAPSHOT.forEach(snap => {
+        const t = TEAMS_DATA.find(x => x.id === snap.id);
+        if (!t) return;
+        t.giftId = snap.giftId;
+        t.giftValue = snap.giftValue;
+        t.giftNames = [...snap.giftNames];
+    });
+    captureTargetId = null;
+    updateBindUI();
+    renderAssignSelect();
+    logEvent('Sistema', 'IDs restablecidos a los iniciales.');
+}
+
+function renderAssignSelect(selectId = null) {
+    const sel = document.getElementById('assignCountrySelect');
+    if (!sel) return;
+    const prev = selectId || sel.value;
+    sel.innerHTML = '';
+    TEAMS_DATA.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.giftId > 0
+            ? `${t.short} · ${t.name} (ID ${t.giftId} · ${t.giftValue || 1}🪙)`
+            : `${t.short} · ${t.name} (sin ID)`;
+        sel.appendChild(opt);
+    });
+    if (prev && TEAMS_DATA.some(t => t.id === prev)) sel.value = prev;
+    const bound = TEAMS_DATA.filter(t => t.giftId > 0).length;
+    const badge = document.getElementById('boundCountBadge');
+    if (badge) badge.textContent = `${bound}/${TEAMS_DATA.length}`;
+}
+
+function updateBindUI() {
+    const btn = document.getElementById('bindNextGiftBtn');
+    const hint = document.getElementById('bindHintText');
+    if (!btn || !hint) return;
+    if (captureTargetId) {
+        const target = TEAMS_DATA.find(t => t.id === captureTargetId);
+        btn.classList.add('listening');
+        btn.textContent = `Cancelar (esperando ${target ? target.short : ''})`;
+        hint.textContent = `Envía el regalo para ${target ? target.name : ''}...`;
+    } else {
+        btn.classList.remove('listening');
+        btn.textContent = '🎯 Vincular próximo regalo';
+        hint.textContent = 'Puntos = valor × combo';
+    }
+}
+
+function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function findTeamByGift(giftId, giftName) {
     const numId = Number(giftId || 0);
     if (numId > 0) {
-        const byId = TEAMS_DATA.find(t => t.giftId === numId);
+        const byId = TEAMS_DATA.find(t => Number(t.giftId) === numId);
         if (byId) return byId;
     }
     const normName = normalizeText(giftName);
-    if (normName) {
-        for (const t of TEAMS_DATA) {
-            if (t.giftNames.some(alias => normName.includes(normalizeText(alias)))) {
-                return t;
+    if (!normName) return null;
+
+    // 1. Coincidencia exacta por nombre
+    for (const t of TEAMS_DATA) {
+        if (t.giftNames.some(alias => normName === normalizeText(alias))) {
+            return t;
+        }
+    }
+    // 2. Coincidencia por palabra completa (priorizando el alias más largo,
+    //    evita que "rosa" le gane a "rosa blanca" o que "gg" coincida con "egg")
+    let bestTeam = null;
+    let bestLen = 0;
+    for (const t of TEAMS_DATA) {
+        for (const alias of t.giftNames) {
+            const normAlias = normalizeText(alias);
+            if (!normAlias || normAlias.length <= bestLen) continue;
+            const re = new RegExp(`(^|\\s)${escapeRegex(normAlias)}(\\s|$)`, 'i');
+            if (re.test(normName)) {
+                bestTeam = t;
+                bestLen = normAlias.length;
             }
         }
     }
-    return null;
+    return bestTeam;
 }
 
 // ==========================================
@@ -1047,20 +1430,66 @@ let manualDisconnect = false;
 let reconnectTimer = null;
 
 function processTikFinityEvent(payload) {
-    if (!payload || isGameOver) return;
+    if (!payload) return;
     const ev = String(payload.event || payload.type || '').toLowerCase();
     const data = payload.data || payload;
     const username = (data.nickname || data.uniqueId || 'FanLive').trim().slice(0, 14);
     const avatarUrl = data.profilePictureUrl || data.avatarUrl || data.userDetails?.profilePictureUrls?.[0] || '';
 
+    if (ev === 'chat' || ev === 'comment') {
+        const commentText = String(data.comment || data.message || data.text || '').trim();
+        const team = findCountryByComment(commentText);
+        if (team) {
+            joinUserToCountry(data, team, username, avatarUrl);
+        }
+        return;
+    }
+
     if (ev === 'gift') {
         if (data.giftType === 1 && data.repeatEnd === false) return;
+        const giftId = Number(data.giftId || 0);
+        const giftName = String(data.giftName || data.describe || '').trim();
         const repeat = Math.max(1, Number(data.repeatCount || 1));
-        const team = findTeamByGift(data.giftId, data.giftName || data.describe);
+
+        // Modo vincular regalo: guarda ID real y valor en monedas del regalo recibido
+        if (captureTargetId) {
+            const target = TEAMS_DATA.find(t => t.id === captureTargetId);
+            const coinVal = getGiftCoinValue(data, target);
+            if (target) {
+                saveGiftBinding(target, giftId, giftName, coinVal);
+                logEvent('Vinculado', `${target.short} ← ${giftName || 'Regalo'} (ID:${giftId}, ${coinVal}🪙)`);
+                sound.playPoint();
+                const nextUnbound = TEAMS_DATA.find(t => t.giftId === 0);
+                renderAssignSelect(nextUnbound ? nextUnbound.id : target.id);
+            }
+            captureTargetId = null;
+            updateBindUI();
+            return;
+        }
+
+        if (isGameOver) return;
+
+        // Prioridad 1: si el usuario ya se unió a un país comentando,
+        // CUALQUIER regalo (giftId) cuenta para ese país.
+        const joinedTeam = getUserCountry(data);
+        if (joinedTeam) {
+            const coinVal = getGiftCoinValue(data, joinedTeam);
+            const totalPts = coinVal * repeat;
+            const detail = `(${giftName || 'ID:' + giftId} · ${coinVal}🪙x${repeat})`;
+            addDonation(joinedTeam, totalPts, username, avatarUrl, detail);
+            return;
+        }
+
+        // Prioridad 2: respaldo por giftId o nombre de regalo asignado al país
+        const team = findTeamByGift(giftId, giftName);
         if (team) {
-            addDonation(team, repeat, username, avatarUrl);
+            const coinVal = getGiftCoinValue(data, team);
+            const totalPts = coinVal * repeat;
+            const detail = `(${giftName || 'ID:' + giftId} · ${coinVal}🪙x${repeat})`;
+            addDonation(team, totalPts, username, avatarUrl, detail);
         } else {
-            logEvent(username, `Regalo sin asignar (${data.giftName || data.giftId})`);
+            const coinVal = getGiftCoinValue(data, null);
+            logEvent(username, `Sin país (comenta tu país) · ${giftName || '?'} (ID:${giftId} · ${coinVal}🪙)`);
         }
     }
 }
@@ -1133,10 +1562,10 @@ function endGame() {
         winner.wins += 1;
         renderCarousel();
         document.getElementById('winnerTeamName').textContent = winner.name;
-        document.getElementById('winnerScoreText').textContent = `${winner.score} donaciones`;
+        document.getElementById('winnerScoreText').textContent = `${winner.score} puntos`;
     } else {
         document.getElementById('winnerTeamName').textContent = 'Empate';
-        document.getElementById('winnerScoreText').textContent = '0 donaciones';
+        document.getElementById('winnerScoreText').textContent = '0 puntos';
     }
     document.getElementById('gameOverOverlay').classList.remove('hidden');
 }
@@ -1159,10 +1588,10 @@ TEAMS_DATA.forEach(team => {
     const btn = document.createElement('button');
     btn.className = 'btn-test';
     btn.innerHTML = `<img src="${team.logo}" alt="" style="object-position:${team.flagPos || 'center'};" onerror="this.style.display='none'"><span>${team.fallbackEmoji} ${team.short}</span>`;
-    btn.title = `Sumar +1 a ${team.name}`;
+    btn.title = `Sumar +${team.giftValue || 1} a ${team.name}`;
     btn.addEventListener('click', () => {
         sound.init();
-        addDonation(team, 1, 'PruebaLive', '');
+        addDonation(team, team.giftValue || 1, 'PruebaLive', '');
     });
     testGrid.appendChild(btn);
 });
@@ -1201,9 +1630,41 @@ if (typeof ResizeObserver !== 'undefined') {
     boardObserver.observe(document.getElementById('boardList'));
 }
 
+document.getElementById('bindNextGiftBtn').addEventListener('click', () => {
+    sound.init();
+    if (captureTargetId) {
+        captureTargetId = null;
+    } else {
+        captureTargetId = document.getElementById('assignCountrySelect').value;
+    }
+    updateBindUI();
+});
+document.getElementById('clearBindingsBtn').addEventListener('click', clearGiftBindings);
+document.getElementById('clearPlayersBtn').addEventListener('click', clearPlayers);
+
+function testSimComment() {
+    sound.init();
+    const input = document.getElementById('simCommentInput');
+    const text = input.value.trim();
+    if (!text) return;
+    processTikFinityEvent({
+        event: 'chat',
+        data: { uniqueId: 'pruebalive', nickname: 'PruebaLive', comment: text }
+    });
+    input.value = '';
+}
+document.getElementById('simCommentBtn').addEventListener('click', testSimComment);
+document.getElementById('simCommentInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') testSimComment();
+});
+
 // Inicializar
+loadGiftBindings();
+renderAssignSelect();
+updateBindUI();
 renderCarousel();
 initBoardNodes();
+updateMemberBadges();
 updateBoardPositions();
 requestAnimationFrame(applyBoardMetrics);
 </script>
